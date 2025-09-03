@@ -22,3 +22,61 @@ sudo ufw allow 123/udp
 # Temporary manual resolv.conf to get through installs:
 echo -e "nameserver 8.8.8.8\nnameserver 1.1.1.1" | sudo tee /etc/resolv.conf
 
+# Overview of links managed by networkd
+networkctl
+networkctl status eth0          # or wlan0
+
+# DNS status & current resolvers
+resolvectl status
+cat /etc/resolv.conf
+
+# Interfaces, addresses, and link state
+ip link show
+ip addr show dev eth0           # addresses only for eth0
+ethtool eth0                    # link speed/duplex (if installed)
+
+# Default gateway, routing table, and path to a host
+ip route show
+ip route | grep ^default
+ip route get 8.8.8.8            # which gateway/interface will be used
+
+# ARP/neighbor table
+ip neigh show                   # modern (preferred)
+arp -n                          # legacy but familiar
+
+# Sockets, reachability
+ping -c 2 8.8.8.8
+getent hosts example.com
+
+# Reload networkd configs without full restart
+sudo networkctl reload
+
+# Restart services
+sudo systemctl restart dbus
+sudo systemctl restart systemd-networkd
+sudo systemctl restart systemd-resolved
+
+# Adjust persistent Network Settings
+# Create/Edit /etc/systemd/network/10-eth0.network add ex:
+[Match]
+Name=eth0
+
+[Network]
+Address=192.168.99.226/24
+Gateway=192.168.99.254
+DNS=8.8.8.8
+DNS=1.1.1.1
+
+# Add Persistent static routes
+[Route]
+Destination=10.20.0.0/16
+Gateway=192.168.99.254
+
+[Route]
+Destination=192.168.50.0/24
+Gateway=192.168.99.1
+
+# Switch to DHCP
+[Network]
+DHCP=yes          # or DHCP=ipv4
+
