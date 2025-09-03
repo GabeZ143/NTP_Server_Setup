@@ -1,0 +1,24 @@
+timedatectl           # Timezone, RTC, etc. ("NTP service: n/a" is normal with ntpsec)
+date                  # Wall-clock time (match this TZ on the camera UI)
+
+ntpq -p               # look for a line starting with '*'
+ntpq -c rl            # look for 'clock_sync' and stratum=2..4 typically
+ntpq -c sysinfo       # concise summary
+
+sudo ss -ulpn | grep ':123'                   # listening sockets
+
+# set rule to listen to incoming traffic on port 123 with CAMERA_IP
+sudo iptables -I INPUT 1 -p udp --dport 123 -s <CAMERA_IP> -j DROP
+watch -n 2 'sudo iptables -vnL INPUT | sed -n "1p;/udp.*dpt:123/Ip"'
+# Remove when done
+sudo iptables -D INPUT -p udp --dport 123 -s <CAMERA_IP> -j DROP
+
+# Firewall (limit to your subnet)
+sudo ufw allow from 10.168.1.0/23 to any port 123 proto udp
+
+# Firewall Open udp port 123
+sudo ufw allow 123/udp
+
+# Temporary manual resolv.conf to get through installs:
+echo -e "nameserver 8.8.8.8\nnameserver 1.1.1.1" | sudo tee /etc/resolv.conf
+
